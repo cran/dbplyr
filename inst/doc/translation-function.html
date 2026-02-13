@@ -452,7 +452,7 @@ taking the sign of the divisor.</p>
 <span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a><span class="co">#&gt; 4   -10    -3     -1</span></span>
 <span id="cb7-15"><a href="#cb7-15" tabindex="-1"></a>mf <span class="sc">%&gt;%</span> <span class="fu">mutate</span>(x <span class="sc">%%</span> y)</span>
 <span id="cb7-16"><a href="#cb7-16" tabindex="-1"></a><span class="co">#&gt; # Source:   SQL [?? x 3]</span></span>
-<span id="cb7-17"><a href="#cb7-17" tabindex="-1"></a><span class="co">#&gt; # Database: sqlite 3.50.4 [:memory:]</span></span>
+<span id="cb7-17"><a href="#cb7-17" tabindex="-1"></a><span class="co">#&gt; # Database: sqlite 3.51.1 [:memory:]</span></span>
 <span id="cb7-18"><a href="#cb7-18" tabindex="-1"></a><span class="co">#&gt;       x     y `x%%y`</span></span>
 <span id="cb7-19"><a href="#cb7-19" tabindex="-1"></a><span class="co">#&gt;   &lt;int&gt; &lt;int&gt;  &lt;int&gt;</span></span>
 <span id="cb7-20"><a href="#cb7-20" tabindex="-1"></a><span class="co">#&gt; 1    10     3      1</span></span>
@@ -561,14 +561,14 @@ literal SQL inside <code>sql()</code>:</p>
 <span id="cb16-5"><a href="#cb16-5" tabindex="-1"></a>  <span class="fu">show_query</span>()</span>
 <span id="cb16-6"><a href="#cb16-6" tabindex="-1"></a><span class="co">#&gt; &lt;SQL&gt;</span></span>
 <span id="cb16-7"><a href="#cb16-7" tabindex="-1"></a><span class="co">#&gt; SELECT x! AS `factorial`</span></span>
-<span id="cb16-8"><a href="#cb16-8" tabindex="-1"></a><span class="co">#&gt; FROM `dbplyr_t7esTSiwLp`</span></span>
+<span id="cb16-8"><a href="#cb16-8" tabindex="-1"></a><span class="co">#&gt; FROM `dbplyr_0B5t06oPMY`</span></span>
 <span id="cb16-9"><a href="#cb16-9" tabindex="-1"></a></span>
 <span id="cb16-10"><a href="#cb16-10" tabindex="-1"></a>mf <span class="sc">%&gt;%</span> </span>
 <span id="cb16-11"><a href="#cb16-11" tabindex="-1"></a>  <span class="fu">transmute</span>(<span class="at">factorial =</span> <span class="fu">sql</span>(<span class="st">&quot;CAST(x AS FLOAT)&quot;</span>)) <span class="sc">%&gt;%</span> </span>
 <span id="cb16-12"><a href="#cb16-12" tabindex="-1"></a>  <span class="fu">show_query</span>()</span>
 <span id="cb16-13"><a href="#cb16-13" tabindex="-1"></a><span class="co">#&gt; &lt;SQL&gt;</span></span>
 <span id="cb16-14"><a href="#cb16-14" tabindex="-1"></a><span class="co">#&gt; SELECT CAST(x AS FLOAT) AS `factorial`</span></span>
-<span id="cb16-15"><a href="#cb16-15" tabindex="-1"></a><span class="co">#&gt; FROM `dbplyr_t7esTSiwLp`</span></span></code></pre></div>
+<span id="cb16-15"><a href="#cb16-15" tabindex="-1"></a><span class="co">#&gt; FROM `dbplyr_0B5t06oPMY`</span></span></code></pre></div>
 </div>
 <div id="error-for-unknown-translations" class="section level3">
 <h3>Error for unknown translations</h3>

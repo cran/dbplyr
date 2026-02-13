@@ -1,3 +1,7 @@
+# dbplyr 2.5.2
+
+* Fix broken documentation link
+
 # dbplyr 2.5.1
 
 * Improved translations:
