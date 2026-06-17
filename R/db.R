@@ -1,36 +1,35 @@
 #' Miscellaneous database generics
 #'
+#' @description
+#' These are used when creating a new dbplyr backend and should generally not
+#' be called directly.
+#'
 #' * `db_connection_describe()` provides a short string describing the
 #'   database connection, helping users tell which database a table comes
 #'   from. It should be a single line, and ideally less than 60 characters wide.
 #'
 #' * `dbplyr_edition()` declares which version of the dbplyr API you want.
-#'    See below for more details.
 #'
-#' * `db_col_types()` returns the column types of a table.
+#' * `db_col_types()` introspects an existing table and returns a named
+#'   character vector mapping column names to their database-native SQL types.
+#'   The result is suitable for use as the `field.types` argument of
+#'   [DBI::dbWriteTable()], allowing dbplyr to preserve column types when
+#'   copying data with `rows_*()`.
 #'
-#' @section dbplyr 2.0.0:
-#' dbplyr 2.0.0 renamed a number of generics so that they could be cleanly moved
-#' from dplyr to dbplyr. If you have an existing backend, you'll need to rename
-#' the following methods.
+#'   Returns `NULL` if the backend does not implement introspection.
 #'
-#' * `dplyr::db_desc()` -> `dbplyr::db_connection_describe()` (also note that
-#'    the argument named changed from `x` to `con`).
-#'
+#' @param con A database connection.
+#' @param table A table identifier, or `NULL`. Use a string to refer to tables
+#'   in the current schema/catalog or `I()` to refer to tables in other
+#'   schemas/catalogs.
+#' @param call The execution environment of a currently running function, used
+#'   to report errors.
 #' @family generic
 #' @keywords internal
 #' @name db-misc
 #' @aliases NULL
 NULL
 
-dbplyr_connection_describe <- function(con, ...) {
-  dbplyr_fallback(con, "db_desc", ...)
-}
-#' @export
-#' @importFrom dplyr db_desc
-db_desc.DBIConnection <- function(x) {
-  db_connection_describe(x)
-}
 #' @export
 #' @rdname db-misc
 db_connection_describe <- function(con, ...) {
@@ -44,45 +43,58 @@ db_connection_describe.DBIConnection <- function(con, ...) {
 }
 # nocov end
 
-
 #' @rdname db-misc
 #' @export
 sql_join_suffix <- function(con, suffix, ...) {
-  UseMethod("sql_join_suffix")
+  UseMethod("sql_join_suffix", sql_dialect(con))
 }
 #' @export
 sql_join_suffix.DBIConnection <- function(con, suffix, ...) {
   suffix %||% c(".x", ".y")
 }
 
+#' @export
+sql_join_suffix.sql_dialect <- sql_join_suffix.DBIConnection
+
 #' @rdname db-misc
 #' @export
 db_sql_render <- function(con, sql, ..., cte = FALSE, sql_options = NULL) {
   check_bool(cte)
   if (cte) {
-    lifecycle::deprecate_soft(
+    lifecycle::deprecate_warn(
       when = "2.4.0",
       what = "db_sql_render(cte)",
       with = I("db_sql_render(sql_options = sql_options(cte = TRUE))")
     )
     sql_options <- sql_options %||% sql_options(cte = TRUE)
-    out <- db_sql_render(con, sql, ..., sql_options = sql_options)
-    return(out)
   }
 
-  if (is.null(sql_options)) {
-    sql_options <- sql_options()
+  sql_options <- sql_options %||% sql_options()
 
-    out <- db_sql_render(con, sql, ..., sql_options = sql_options)
-    return(out)
-  }
+  out <- db_sql_render_dispatch(con, sql, ..., sql_options = sql_options)
+  the$last_sql <- out
+  return(out)
 
+  # Unusued declaration for roxygen2
+  UseMethod("db_sql_render")
+}
+
+db_sql_render_dispatch <- function(con, sql, ..., sql_options) {
   UseMethod("db_sql_render")
 }
 #' @export
-db_sql_render.DBIConnection <- function(con, sql, ..., cte = FALSE, sql_options = NULL) {
+db_sql_render.DBIConnection <- function(
+  con,
+  sql,
+  ...,
+  cte = FALSE,
+  sql_options = NULL
+) {
   sql_render(sql, con = con, ..., sql_options = sql_options)
 }
+
+#' @export
+db_sql_render.sql_dialect <- db_sql_render.DBIConnection
 
 #' @rdname db-misc
 #' @export
@@ -112,6 +124,8 @@ db_col_types.default <- function(con, table, call) {
 
 #' Options for generating SQL
 #'
+#' Customise SQL generation with these three options.
+#'
 #' @param cte If `FALSE`, the default, subqueries are used. If `TRUE` common
 #'   table expressions are used.
 #' @param use_star If `TRUE`, the default, `*` is used to select all columns of
@@ -128,13 +142,17 @@ db_col_types.default <- function(con, table, call) {
 #' lf1 <- lazy_frame(key = 1, a = 1, b = 2)
 #' lf2 <- lazy_frame(key = 1, a = 1, c = 3)
 #'
-#' result <- left_join(lf1, lf2, by = "key") %>%
+#' result <- left_join(lf1, lf2, by = "key") |>
 #'   filter(c >= 3)
 #'
 #' show_query(result)
 #' sql_options <- sql_options(cte = TRUE, qualify_all_columns = TRUE)
 #' show_query(result, sql_options = sql_options)
-sql_options <- function(cte = FALSE, use_star = TRUE, qualify_all_columns = FALSE) {
+sql_options <- function(
+  cte = FALSE,
+  use_star = TRUE,
+  qualify_all_columns = FALSE
+) {
   check_bool(cte)
   check_bool(use_star)
   check_bool(qualify_all_columns)
@@ -148,7 +166,11 @@ sql_options <- function(cte = FALSE, use_star = TRUE, qualify_all_columns = FALS
   data
 }
 
-as_sql_options <- function(x, error_arg = caller_arg(x), error_call = caller_env()) {
+as_sql_options <- function(
+  x,
+  error_arg = caller_arg(x),
+  error_call = caller_env()
+) {
   if (is.null(x)) {
     x <- sql_options()
     return(x)
@@ -200,25 +222,23 @@ dbplyr_edition <- function(con) {
 dbplyr_edition.default <- function(con) {
   1L
 }
-# Needed because pool uses an object of call Pool/R6
 
-# fallback helper ---------------------------------------------------------
-
-dbplyr_fallback <- function(con, .generic, ...) {
-  if (dbplyr_edition(con) >= 2) {
-    # Always call DBIConnection method which contains the default implementation
-    fun <- sym(paste0(.generic, ".DBIConnection"))
-  } else {
-    class <- class(con)[[1]]
-    warn(
-      c(
-        paste0("<", class, "> uses an old dbplyr interface"),
-        i = "Please install a newer version of the package or contact the maintainer"
-      ),
-      .frequency = "regularly",
-      .frequency_id = paste0(class, "-edition")
-    )
-    fun <- call("::", quote(dplyr), sym(.generic))
+check_2ed <- function(con, call = caller_env()) {
+  if (is_sql_dialect(con)) {
+    return(TRUE)
   }
-  eval_bare(expr((!!fun)(con, ...)))
+
+  edition <- dbplyr_edition(con)
+  if (edition >= 2) {
+    return(invisible())
+  }
+
+  class <- class(con)[[1]]
+  cli_abort(
+    c(
+      "<{class}> uses dbplyr's 1st edition interface, which is no longer supported.",
+      i = "Please contact the maintainer of the package for a solution."
+    ),
+    call = call
+  )
 }

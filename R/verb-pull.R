@@ -12,8 +12,8 @@
 #' library(dplyr, warn.conflicts = FALSE)
 #'
 #' db <- memdb_frame(x = 1:5, y = 5:1)
-#' db %>%
-#'   mutate(z = x + y * 2) %>%
+#' db |>
+#'   mutate(z = x + y * 2) |>
 #'   pull()
 pull.tbl_sql <- function(.data, var = -1, name = NULL, ...) {
   vars <- tbl_vars(.data)
@@ -21,6 +21,8 @@ pull.tbl_sql <- function(.data, var = -1, name = NULL, ...) {
   name_quo <- enquo(name)
   if (!quo_is_null(name_quo)) {
     name <- tidyselect::vars_pull(vars, !!name_quo, error_arg = "name")
+  } else {
+    name <- NULL
   }
 
   .data <- ungroup(.data)
