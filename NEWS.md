@@ -1,3 +1,35 @@
+# dbplyr 2.6.1
+
+## Bug fixes
+
+* `c()` is now always evaluated locally during translation, so inline expressions like `filter(x %in% c(as.character(1:4), LETTERS[1:4]))` work as expected (#1870).
+* `n_distinct()` now raises an error when passed multiple columns instead of silently treating the second argument as `na.rm` (#1879).
+* `sql_cut()` now errors when `breaks` is empty instead of failing later with a “subscript out of bounds” error (#1868, @sims1253).
+* `sql_options(cte = TRUE)` now works when rendering or collecting a bare table or SQL query (#1891).
+* `summarise()` once again lets you call a function with the same name as a variable created earlier in the same call, e.g., `summarise(sum = sum(x), sum2 = sum(x^2))` (#1859).
+
+## SQL literals
+
+* String literals on Hive, Impala, MySQL/MariaDB, Redshift, Snowflake, and Spark SQL now use backslash escaping, so embedded quotes and backslashes are preserved (#1862).
+* `sql_escape_infinity()` is a new generic that controls how `Inf` and `-Inf` are translated to SQL. The default method raises an error because most backends don't support the previous translation (`'Infinity'`). DuckDB, Impala, Oracle, PostgreSQL, Redshift, Snowflake, Spark SQL, and SQLite now have correct translations. MySQL, MariaDB, and SQL Server give informative errors because they don't support infinite values (#1598, #1838, #1878).
+* `sql_escape_string()` now delegates to `DBI::dbQuoteString()` for real database connections, so backends whose drivers customize string quoting (e.g., BigQuery) once again generate valid string literals (#1862).
+* `sql_quote()` gains a `backslash` argument for escaping quotes and backslashes in SQL literals (#1862).
+
+## Backend-specific improvements
+
+* You can now use `tbl()` with Databricks metric views without supplying `vars` (@wklimowicz, #1897).
+* MySQL and MariaDB now translate lubridate period functions (e.g., `days()`, `months()`, `years()`) and duration functions (e.g., `ddays()`, `dhours()`) to `INTERVAL` expressions. They also support `yday()`, `wday()`, `quarter()`, and `floor_date()` (@tejomaygadgil, #1863).
+* Redshift once again translates lubridate period functions (e.g., `days()`, `months()`, `years()`) using `CAST(... AS INTERVAL)` instead of `MAKE_INTERVAL()`, which Redshift doesn't support (#1869).
+* The SAP HANA backend now creates temporary tables with `CREATE LOCAL TEMPORARY COLUMN TABLE`, so `copy_to()` and `compute()` work (#1867).
+* Teradata now supports `filter_out()` (@rplsmn, #1860).
+
+## Extensions
+
+* `check_unsupported_arg()`, `check_unsupported_dots()`, and `stop_unsupported_verb()` are now exported so backend authors can signal unsupported arguments and verbs with consistent error messages (#1865).
+* `sql_cast()` now generates SQL via the new `sql_cast_clause()` generic, so backends can customize cast syntax. The PostgreSQL backend uses this generic to generate more compact casts with the `::` operator, e.g., `("x")::INTEGER` (#1875).
+* `sql_not_supported()` gains a `backend` argument to name the backend in error messages and a `context` argument to suggest workarounds for unsupported aggregate and window functions (#1865).
+* `sql_table_create()` is a new generic for backends that need custom `CREATE TABLE` syntax (#1867).
+
 # dbplyr 2.6.0
 
 ## Lifecycle changes
@@ -122,6 +154,7 @@ The following changes and new capabilities are of interest to dbplyr backend dev
 * `pull()` correctly handles a `NULL` quosure passed to `name` (#1808).
 * `show_query()` gains a `use_colour` argument (#1590).
 * `summarise()` reports grouping immediately, rather than when the SQL is generated (#1721).
+* `x$y$z` again translates as `x.y.z`, which is required for nested protobuf field access in {bigrquery} (@michaelchirico, #1881).
 
 # dbplyr 2.5.2
 

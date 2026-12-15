@@ -2,7 +2,7 @@ test_that("head limits rows", {
   db <- head(local_memdb_frame(x = 1:100), 10)
 
   expect_equal(sql_build(db)$limit, 10)
-  expect_equal(nrow(collect(db)), 10)
+  expect_shape(collect(db), nrow = 10)
 })
 
 test_that("correctly inlines across all verbs", {
@@ -52,5 +52,5 @@ test_that("n must be valid", {
 
 test_that("tail not supported", {
   lf <- lazy_frame(x = 1)
-  expect_error(tail(lf), "not supported")
+  expect_error(tail(lf), class = "dbplyr_error_unsupported_verb")
 })

@@ -1,7 +1,7 @@
 Type: Package
 Package: dbplyr
 Title: A 'dplyr' Back End for Databases
-Version: 2.6.0
+Version: 2.6.1
 Authors@R: c(
     person("Hadley", "Wickham", , "hadley@posit.co", role = c("aut", "cre")),
     person("Maximilian", "Girlich", role = "aut"),
@@ -18,7 +18,7 @@ URL: https://dbplyr.tidyverse.org/, https://github.com/tidyverse/dbplyr
 BugReports: https://github.com/tidyverse/dbplyr/issues
 Depends: R (>= 4.1)
 Imports: blob (>= 1.2.0), cli (>= 3.6.1), DBI (>= 1.1.3), dplyr (>=
-        1.1.2), glue (>= 1.6.2), lifecycle (>= 1.0.3), magrittr,
+        1.2.0), glue (>= 1.6.2), lifecycle (>= 1.0.3), magrittr,
         methods, pillar (>= 1.9.0), purrr (>= 1.0.1), R6 (>= 2.2.2),
         rlang (>= 1.1.1), tibble (>= 3.2.1), tidyr (>= 1.3.0),
         tidyselect (>= 1.2.1), utils, vctrs (>= 0.6.3), withr (>=
@@ -26,9 +26,10 @@ Imports: blob (>= 1.2.0), cli (>= 3.6.1), DBI (>= 1.1.3), dplyr (>=
 Suggests: adbcdrivermanager, adbcsqlite, adbi, bit64, covr, knitr,
         Lahman, nycflights13, odbc (>= 1.4.2), RJDBC, RMariaDB (>=
         1.2.2), rmarkdown, RPostgres (>= 1.4.5), RPostgreSQL, RSQLite
-        (>= 2.3.8), testthat (>= 3.1.10)
+        (>= 2.3.8), testthat (>= 3.3.0)
 VignetteBuilder: knitr
 Config/Needs/website: tidyverse/tidytemplate
+Config/roxygen2/version: 8.1.1
 Config/testthat/edition: 3
 Config/testthat/parallel: TRUE
 Encoding: UTF-8
@@ -66,13 +67,12 @@ Collate: 'verb-copy-inline.R' 'verb-copy-to.R' 'db-sql.R' 'db.R'
         'verb-pivot-wider.R' 'verb-pull.R' 'verb-select.R'
         'verb-set-ops.R' 'verb-slice.R' 'verb-summarise.R'
         'verb-uncount.R' 'verb-window.R' 'with-dialect.R' 'zzz.R'
-Config/roxygen2/version: 8.0.0
 NeedsCompilation: no
-Packaged: 2026-06-17 12:33:03 UTC; hadleywickham
+Packaged: 2026-12-14 21:40:33 UTC; hadleywickham
 Author: Hadley Wickham [aut, cre],
   Maximilian Girlich [aut],
   Edgar Ruiz [aut],
   Posit Software, PBC [cph, fnd]
 Maintainer: Hadley Wickham <hadley@posit.co>
 Repository: CRAN
-Date/Publication: 2026-06-17 21:50:07 UTC
+Date/Publication: 2026-12-15 06:50:02 UTC

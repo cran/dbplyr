@@ -1,3 +1,12 @@
+# custom lubridate functions translated correctly
+
+    Code
+      translate_sql(quarter(x, fiscal_start = 2), con = con)
+    Condition
+      Error in `quarter()`:
+      ! `fiscal_start = 2` isn't supported on MySQL/MariaDB.
+      i It must be 1 instead.
+
 # generates custom sql
 
     Code
@@ -95,7 +104,7 @@
 
 ---
 
-    Argument `returning_cols` isn't supported in MariaDB translation.
+    Argument `returning_cols` isn't supported on MariaDB.
 
 # can explain
 
@@ -109,4 +118,20 @@
       <PLAN>
         id select_type table type possible_keys  key key_len  ref rows Extra
       1  1      SIMPLE  test  ALL          <NA> <NA>    <NA> <NA>    3      
+
+# can not escape Inf
+
+    Code
+      escape(Inf, con = dialect_mysql())
+    Condition
+      Error in `sql_escape_infinity()`:
+      ! MySQL does not support infinite values.
+
+---
+
+    Code
+      escape(Inf, con = dialect_mariadb())
+    Condition
+      Error in `sql_escape_infinity()`:
+      ! MySQL does not support infinite values.
 

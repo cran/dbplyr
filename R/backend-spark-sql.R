@@ -46,8 +46,28 @@ simulate_spark_sql <- function() simulate_dbi("Spark SQL")
 }
 
 #' @export
+sql_escape_string.sql_dialect_spark_sql <- function(con, x) {
+  sql_quote(x, "'", backslash = TRUE)
+}
+
+#' @export
 `dbplyr_edition.Spark SQL` <- function(con) {
   2L
+}
+
+#' @export
+dbplyr_query_fields.sql_dialect_spark_sql <- function(con, sql, ...) {
+  if (is_table_path(sql)) {
+    # Databricks metric views require MEASURE() and reject SELECT *.
+    query <- sql_glue2(con, "SHOW COLUMNS IN {.tbl sql}")
+    tryCatch(
+      return(DBI::dbGetQuery(con, query)[[1]]),
+      error = \(e) NULL
+    )
+  }
+
+  # Spark can query files directly even when SHOW COLUMNS fails.
+  NextMethod()
 }
 
 #' @export
@@ -196,4 +216,13 @@ sql_table_analyze.sql_dialect_spark_sql <- function(con, table, ...) {
   DBI::dbExecute(con, sql)
 
   table
+}
+
+#' @export
+sql_escape_infinity.sql_dialect_spark_sql <- function(con, x) {
+  ifelse(
+    x > 0,
+    "CAST('Infinity' AS DOUBLE)",
+    "CAST('-Infinity' AS DOUBLE)"
+  )
 }

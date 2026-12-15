@@ -50,19 +50,19 @@ NULL
 #' @importFrom dplyr slice
 #' @export
 slice.tbl_lazy <- function(.data, ...) {
-  stop_unsupported_function("slice")
+  stop_unsupported_verb("slice")
 }
 
 #' @importFrom dplyr slice_head
 #' @export
 slice_head.tbl_lazy <- function(.data, ..., n, prop, by = NULL) {
-  stop_unsupported_function("slice_head", with = "slice_min")
+  stop_unsupported_verb("slice_head", with = "slice_min")
 }
 
 #' @importFrom dplyr slice_tail
 #' @export
 slice_tail.tbl_lazy <- function(.data, ..., n, prop, by = NULL) {
-  stop_unsupported_function("slice_tail", with = "slice_max")
+  stop_unsupported_verb("slice_tail", with = "slice_max")
 }
 
 #' @rdname dbplyr-slice
@@ -80,6 +80,8 @@ slice_min.tbl_lazy <- function(
 ) {
   size <- check_slice_size(n, prop)
   check_unsupported_arg(na_rm, allowed = TRUE)
+  # Check before partial_eval_quo() since it evaluates `c()` locally
+  unwrap_order_expr(quo_get_expr(enquo(order_by)), f = "slice_min")
   order_by_expr <- partial_eval_quo(enquo(order_by), .data, "order_by")
   order_by <- unwrap_order_expr(order_by_expr, f = "slice_min")
   slice_by(.data, order_by, size, {{ by }}, with_ties = with_ties)
@@ -100,6 +102,8 @@ slice_max.tbl_lazy <- function(
 ) {
   size <- check_slice_size(n, prop)
   check_unsupported_arg(na_rm, allowed = TRUE)
+  # Check before partial_eval_quo() since it evaluates `c()` locally
+  unwrap_order_expr(quo_get_expr(enquo(order_by)), f = "slice_max")
   order_by_expr <- partial_eval_quo(enquo(order_by), .data, "order_by")
   order_by <- unwrap_order_expr(order_by_expr, f = "slice_max")
   order_by <- purrr::map(order_by, swap_order_direction)

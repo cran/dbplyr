@@ -2,6 +2,11 @@ test_that("simulate_spark_sql() still works", {
   expect_translation(simulate_spark_sql(), x + 1, "`x` + 1.0")
 })
 
+test_that("string literals escape backslashes and quotes", {
+  expect_equal(escape("a\\b", con = dialect_spark_sql()), sql("'a\\\\b'"))
+  expect_equal(escape("a\\'b", con = dialect_spark_sql()), sql("'a\\\\\\'b'"))
+})
+
 test_that("custom clock functions translated correctly", {
   con <- dialect_spark_sql()
   expect_translation(con, add_years(x, 1), "ADD_MONTHS(`x`, 1.0 * 12)")
@@ -90,4 +95,49 @@ test_that("difftime is translated correctly", {
       con = con
     )
   )
+})
+
+test_that("can escape Inf", {
+  con <- dialect_spark_sql()
+
+  expect_equal(escape(Inf, con = con), sql("CAST('Infinity' AS DOUBLE)"))
+  expect_equal(escape(-Inf, con = con), sql("CAST('-Infinity' AS DOUBLE)"))
+})
+
+test_that("Spark SQL discovers metric view columns without SELECT *", {
+  con <- simulate_spark_sql()
+  mock_query <- function(conn, statement, ...) {
+    expect_equal(as.character(statement), "SHOW COLUMNS IN a.b.c")
+    data.frame(col_name = c("year", "Total sales"))
+  }
+  local_mocked_s4_method("dbGetQuery", c(statement = "sql"), mock_query)
+
+  expect_equal(find_variables(con, I("a.b.c")), c("year", "Total sales"))
+})
+
+test_that("Spark SQL falls back to a zero-row query for file paths", {
+  unique_subquery_name_reset()
+
+  con <- simulate_spark_sql()
+  mock_query <- function(conn, statement, ...) {
+    print(statement)
+    if (startsWith(statement, "SHOW COLUMNS")) {
+      stop("TABLE_OR_VIEW_NOT_FOUND")
+    }
+    data.frame(x = integer())
+  }
+  local_mocked_s4_method("dbGetQuery", c(statement = "sql"), mock_query)
+
+  expect_snapshot(vars <- find_variables(con, I("`json`.`/tmp/data.json`")))
+  expect_equal(vars, "x")
+})
+
+test_that("Spark SQL still probes SQL queries for their fields", {
+  con <- simulate_spark_sql()
+  local_mocked_bindings(db_get_query = function(con, sql, ...) {
+    expect_match(as.character(sql), "WHERE (0 = 1)", fixed = TRUE)
+    data.frame(x = integer())
+  })
+
+  expect_equal(find_variables(con, sql("SELECT 1 AS x")), "x")
 })

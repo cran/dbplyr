@@ -24,6 +24,9 @@
 #' computation, by using the `.data` and `.env` pronouns of tidy evaluation,
 #' or by using dbplyr's own `.sql` pronoun.
 #'
+#' `c()` is an exception: it is always evaluated locally, since it has no
+#' useful SQL translation.
+#'
 #' @param call an unevaluated expression, as produced by [quote()]
 #' @param data A lazy data frame backed by a database query.
 #' @param env environment in which to search for local values
@@ -260,6 +263,9 @@ partial_eval_call <- function(call, data, env) {
       call[[2]]
     } else if (is_call(call, "sql")) {
       eval_bare(call, env = env)
+    } else if (is_call(call, "c")) {
+      # `c()` has no useful SQL translation so is always evaluated locally
+      eval_bare(call, env)
     } else if (is_call(call, "$")) {
       # Only the 1st argument is evaluated
       call[[2]] <- partial_eval(call[[2]], data = data, env = env)
@@ -267,8 +273,7 @@ partial_eval_call <- function(call, data, env) {
     } else {
       # Check for shiny reactives before processing unknown function calls
       if (is_symbol(fun)) {
-        fun_name <- as_string(fun)
-        obj <- env_get(env, fun_name, default = NULL, inherit = TRUE)
+        obj <- env_get_fun(env, as_string(fun))
         if (inherits(obj, "reactive")) {
           error_embed("a shiny reactive", "foo()")
         }
@@ -278,6 +283,21 @@ partial_eval_call <- function(call, data, env) {
       call
     }
   }
+}
+
+# Look up a function binding without forcing lazy bindings (such as the error
+# promises created by `summarise_bind_error1()`).
+env_get_fun <- function(env, name) {
+  while (!identical(env, empty_env())) {
+    if (env_has(env, name) && !env_binding_are_lazy(env, name)) {
+      obj <- env_get(env, name)
+      if (!is_missing(obj) && is_function(obj)) {
+        return(obj)
+      }
+    }
+    env <- env_parent(env)
+  }
+  NULL
 }
 
 find_fun <- function(fun) {

@@ -25,7 +25,7 @@ NULL
 dialect_impala <- function() {
   new_sql_dialect(
     "impala",
-    quote_identifier = function(x) sql_quote(x, '"'),
+    quote_identifier = function(x) sql_quote(x, "`"),
     has_window_clause = TRUE
   )
 }
@@ -37,6 +37,11 @@ simulate_impala <- function() simulate_dbi("Impala")
 #' @export
 sql_dialect.Impala <- function(con) {
   dialect_impala()
+}
+
+#' @export
+sql_escape_string.sql_dialect_impala <- function(con, x) {
+  sql_quote(x, "'", backslash = TRUE)
 }
 
 #' @export
@@ -69,4 +74,9 @@ sql_table_analyze.sql_dialect_impala <- function(con, table, ...) {
   # Using COMPUTE STATS instead of ANALYZE as recommended in this article
   # https://www.cloudera.com/documentation/enterprise/5-9-x/topics/impala_compute_stats.html
   sql_glue2(con, "COMPUTE STATS {.tbl table}")
+}
+
+#' @export
+sql_escape_infinity.sql_dialect_impala <- function(con, x) {
+  ifelse(x > 0, "CAST('inf' AS DOUBLE)", "CAST('-inf' AS DOUBLE)")
 }

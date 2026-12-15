@@ -2,6 +2,17 @@ test_that("simulate_snowflake() still works", {
   expect_translation(simulate_snowflake(), x + 1, '"x" + 1.0')
 })
 
+test_that("string literals escape backslashes and quotes", {
+  con <- dialect_snowflake()
+  expect_equal(escape("a\\b", con = con), sql("'a\\\\b'"))
+  expect_equal(escape("a\\'b", con = con), sql("'a\\\\\\'b'"))
+  expect_translation(
+    con,
+    str_detect(x, "\\."),
+    'REGEXP_INSTR("x", \'\\\\.\') != 0'
+  )
+})
+
 test_that("custom scalar translated correctly", {
   con <- dialect_snowflake()
   expect_translation(con, log10(x), 'LOG(10, "x")')
@@ -455,4 +466,19 @@ test_that("window functions use inline OVER, not named WINDOW clause", {
 test_that("correctly translates $", {
   con <- dialect_snowflake()
   expect_translation(con, x$y, "\"x\":\"y\"")
+  expect_translation(con, x$y$z, "\"x\":\"y\":\"z\"")
+  expect_translation(con, f(x)$y, "f(\"x\"):\"y\"")
+
+  local <- list(y = 1L)
+  expect_equal(
+    lazy_frame(x = 1, con = con) |> filter(x == local$y) |> remote_query(),
+    sql("SELECT *\nFROM \"df\"\nWHERE (\"x\" = 1)")
+  )
+})
+
+test_that("can escape Inf", {
+  con <- dialect_snowflake()
+
+  expect_equal(escape(Inf, con = con), sql("'inf'"))
+  expect_equal(escape(-Inf, con = con), sql("'-inf'"))
 })

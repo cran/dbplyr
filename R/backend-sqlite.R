@@ -164,14 +164,14 @@ sql_translation.sql_dialect_sqlite <- function(con) {
       .parent = base_agg,
       sd = sql_aggregate("STDEV", "sd"),
       median = sql_aggregate("MEDIAN"),
-      quantile = sql_not_supported("quantile"),
+      quantile = sql_not_supported("quantile", backend = "SQLite"),
     ),
     if (sqlite_version() >= "3.25") {
       sql_translator(
         .parent = base_win,
         sd = win_aggregate("STDEV"),
         median = win_absent("median"),
-        quantile = sql_not_supported("quantile"),
+        quantile = sql_not_supported("quantile", backend = "SQLite"),
       )
     } else {
       base_no_win # nocov
@@ -197,4 +197,9 @@ values_prepare.sql_dialect_sqlite <- function(con, df) {
     needs_escape,
     \(col) escape(col, con = con, parens = FALSE, collapse = NULL)
   )
+}
+
+#' @export
+sql_escape_infinity.sql_dialect_sqlite <- function(con, x) {
+  ifelse(x > 0, "9e999", "-9e999")
 }
